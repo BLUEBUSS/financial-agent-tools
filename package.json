@@ -1,0 +1,80 @@
+{
+  "name": "financial-agent-tools",
+  "version": "0.1.0",
+  "description": "Provider-neutral TypeScript tools for crypto, US equity, macro, and TradFi perpetual research agents.",
+  "keywords": [
+    "ai-agent",
+    "cryptocurrency",
+    "financial-data",
+    "macro",
+    "typescript",
+    "us-equity"
+  ],
+  "homepage": "https://github.com/BLUEBUSS/financial-agent-tools#readme",
+  "bugs": {
+    "url": "https://github.com/BLUEBUSS/financial-agent-tools/issues"
+  },
+  "license": "MIT",
+  "author": "BLUEBUSS",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/BLUEBUSS/financial-agent-tools.git"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "NOTICE.md"
+  ],
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./crypto": {
+      "types": "./dist/tools/crypto/index.d.ts",
+      "default": "./dist/tools/crypto/index.js"
+    },
+    "./us-data": {
+      "types": "./dist/tools/us-data/index.d.ts",
+      "default": "./dist/tools/us-data/index.js"
+    },
+    "./tradfi-perpetual": {
+      "types": "./dist/tools/tradfi-perpetual/index.d.ts",
+      "default": "./dist/tools/tradfi-perpetual/index.js"
+    },
+    "./evaluation": {
+      "types": "./dist/evaluation/research-golden-cases.d.ts",
+      "default": "./dist/evaluation/research-golden-cases.js"
+    },
+    "./runtime": {
+      "types": "./dist/runtime/plugin-api.d.ts",
+      "default": "./dist/runtime/plugin-api.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "check": "pnpm format:check && pnpm typecheck && pnpm test && pnpm build",
+    "format": "oxfmt --write .",
+    "format:check": "oxfmt --check .",
+    "test": "vitest run --exclude '**/live.test.ts'",
+    "test:live:tradfi": "TRADFI_PERPETUAL_LIVE=1 vitest run src/tools/tradfi-perpetual/live.test.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@sinclair/typebox": "0.34.48",
+    "undici": "^7.22.0"
+  },
+  "devDependencies": {
+    "@types/node": "^25.3.1",
+    "ajv": "^8.18.0",
+    "oxfmt": "0.35.0",
+    "typescript": "^5.9.3",
+    "vitest": "^4.0.18"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "packageManager": "pnpm@10.23.0"
+}
