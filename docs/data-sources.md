@@ -23,6 +23,7 @@ use before deploying a public or commercial service.
 | SEC EDGAR      | Filings and company facts              | Identifying User-Agent      |
 | EODHD          | US equity market data                  | API token                   |
 | Alpha Vantage  | US equity fallback                     | API key                     |
+| X API          | Allowlisted posts and X Articles       | Bearer token                |
 
 ## Important semantics
 
@@ -33,3 +34,9 @@ use before deploying a public or commercial service.
 - Binance equity-linked perpetual prices are derivatives, not official cash
   equity quotations.
 - Provider fallback is surfaced in issues and quality summaries.
+- X posts are external claims requiring corroboration, not primary financial
+  evidence.
+
+On POSIX systems, `readXBearerTokenFile` rejects credential files that are not
+owner-only. Windows hosts must enforce equivalent access with NTFS ACLs because
+POSIX mode bits are unavailable there.

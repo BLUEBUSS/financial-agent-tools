@@ -10,7 +10,8 @@ explicit provenance, partial-data semantics, deterministic analytics, and
 tool-routing evaluations.
 
 中文简介：这是一个面向金融研究 Agent 的数据工具库，覆盖加密货币、美国宏观与美股、
-Binance 股票永续，并包含数据质量门、确定性技术指标和 Agent 工具路由评测。
+Binance 股票永续、标准化 K 线和 X 金融情报，并包含版本化数据契约、数据质量门、
+确定性技术指标和 Agent 工具路由评测。
 
 ## Why this exists
 
@@ -21,14 +22,19 @@ code contract instead of leaving them to prompt wording.
 
 ## Modules
 
-| Module           | Public tools | Main capabilities                                                                                |
-| ---------------- | ------------ | ------------------------------------------------------------------------------------------------ |
-| Crypto           | 8            | CEX market data, derivatives, options, DEX, DeFi, on-chain, asset metadata, sentiment            |
-| US data          | 4            | FRED macro series, cash-equity market data, SEC filings, SEC company facts                       |
-| TradFi perpetual | 1            | Binance equity-linked perpetual discovery, market data, microstructure, deterministic indicators |
-| Evaluation       | 2 suites     | Cross-domain golden routing cases and data-quality gates                                         |
+| Module           | Public tools | Main capabilities                                                                                  |
+| ---------------- | ------------ | -------------------------------------------------------------------------------------------------- |
+| Crypto           | 8            | CEX market data, derivatives, options, DEX, DeFi, on-chain, asset metadata, sentiment              |
+| US data          | 4            | FRED macro series, cash-equity market data, SEC filings, SEC company facts                         |
+| TradFi perpetual | 1            | Binance equity-linked perpetual discovery, market data, microstructure, deterministic indicators   |
+| K-line           | Core API     | Cash/perpetual normalization, quality gates, indicators, annotations, price levels, scenario paths |
+| Data contracts   | Core API     | Versioned provenance, quality, coverage, and normalized market-series contracts                    |
+| X intelligence   | 1            | Allowlisted timelines, X Articles, financial filtering, structured signals, research digests       |
+| Capabilities     | 1            | Registration, provider-route, configuration-presence, and contract-version reporting               |
+| Evaluation       | 2 suites     | Cross-domain golden routing cases and data-quality gates                                           |
 
-The 13 tool names are listed in [docs/modules.md](docs/modules.md).
+The 15 tools and reusable K-line/data-contract APIs are listed in
+[docs/modules.md](docs/modules.md).
 
 ## Design principles
 
@@ -43,6 +49,8 @@ The 13 tool names are listed in [docs/modules.md](docs/modules.md).
   unit and contract tests do not require credentials.
 - **Research provenance:** normalized records retain provider, venue,
   timestamp, units, and instrument identity.
+- **Versioned contracts:** quality, provenance, and market-series payloads use
+  explicit schema versions so downstream agents can reject incompatible data.
 
 ## Architecture
 
@@ -95,6 +103,28 @@ const result = await tool.execute("demo-call", {
 The factory returns a runtime-agnostic tool shape containing `name`, `label`,
 `description`, a TypeBox `parameters` schema, and `execute`.
 
+### Build a standardized K-line specification
+
+```ts
+import {
+  buildKlineSpecFromMarketSeries,
+  createUsEquityKlineMarketDataProvider,
+} from "financial-agent-tools/kline";
+
+const provider = createUsEquityKlineMarketDataProvider(usEquityProvider);
+const normalized = await provider.getMarketSeries({
+  symbol: "NVDA",
+  market: "US",
+  timeframe: "1d",
+  lookback: "3m",
+});
+const chart = buildKlineSpecFromMarketSeries(normalized);
+```
+
+Scenario probabilities are deterministic heuristics, not calibrated forecasts.
+They include method, evidence, and as-of metadata, and open candles remain
+explicitly provisional.
+
 ## Provider coverage
 
 - Crypto: Binance, Bybit, Deribit, Coinalyze, CoinGecko, CoinPaprika,
@@ -103,6 +133,9 @@ The factory returns a runtime-agnostic tool shape containing `name`, `label`,
 - US data: FRED, SEC EDGAR, EODHD, and Alpha Vantage fallback.
 - Equity-linked perpetuals: Binance USD-M public market-data endpoints with a
   strict `TRADIFI_PERPETUAL` and `EQUITY`/`KR_EQUITY` boundary.
+- X market intelligence: allowlisted source timelines and direct X Article
+  reads through the official X API, with a deterministic fixture for offline
+  tests.
 
 Some providers require credentials. See [.env.example](.env.example) and
 [docs/data-sources.md](docs/data-sources.md). No credential is required for
@@ -132,6 +165,8 @@ This repository is read-only market-data infrastructure. It does not place
 orders, sign wallet transactions, manage exchange accounts, hold funds, or
 provide investment advice. Dune access is restricted to explicitly
 allowlisted saved-query results; arbitrary SQL execution is not supported.
+X content is treated as an unverified external claim and never substitutes for
+filings, issuer disclosures, or primary market data.
 
 ## Project history
 

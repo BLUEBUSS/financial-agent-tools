@@ -137,6 +137,47 @@ describe("tradfi perpetual input schema and source-intent gate", () => {
 });
 
 describe("tradfi perpetual normalization and tool contract", () => {
+  it.each([
+    ["ZHIPUUSDT", "ZHIPU", "HK_EQUITY", "hk_equity_perpetual"],
+    ["CXMTUSDT", "CXMT", "CN_EQUITY", "cn_equity_perpetual"],
+  ] as const)(
+    "accepts the %s provider identity without weakening the derivative boundary",
+    async (venueSymbol, underlyingSymbol, underlyingMarket, instrumentClass) => {
+      const provider: TradfiPerpetualProvider = {
+        id: "fake-binance",
+        async getData(query) {
+          const marketRecord = {
+            ...record("snapshot"),
+            venueSymbol,
+            underlyingSymbol,
+            underlyingMarket,
+            underlyingType: underlyingMarket,
+            instrumentClass,
+          } as unknown as TradfiPerpetualRecord;
+          return {
+            status: "complete",
+            sections: query.dataTypes.map((dataType) => ({
+              dataType,
+              status: "complete" as const,
+              records: [{ ...marketRecord, dataType }],
+            })),
+          };
+        },
+      };
+      const tool = createTradfiPerpetualDataTool(api, provider)({});
+      const result = await tool.execute(`market-${underlyingSymbol}`, {
+        user_query: `查看 Binance ${underlyingSymbol} 股票永续快照`,
+        action: "snapshot",
+        symbol: underlyingSymbol,
+      });
+
+      expect(result.isError).not.toBe(true);
+      expect(result.content[0].text).toContain(`underlyingMarket: ${underlyingMarket}`);
+      expect(result.content[0].text).toContain(`instrumentClass: ${instrumentClass}`);
+      expect(result.content[0].text).toContain("isCashEquity: false");
+    },
+  );
+
   it("keeps the technical-analysis bundle focused on snapshot and closed trade bars", () => {
     const query = normalizeTradfiPerpetualInput({
       user_query: "分析币安的 SK 海力士永续",
@@ -207,7 +248,10 @@ describe("tradfi perpetual normalization and tool contract", () => {
     expect(result.content[0].text).toContain('"sma20":149.5');
     expect(result.content[0].text).toContain('"rsi14":100');
     expect(result.content[0].text.length).toBeLessThan(2_000);
-    expect(result.content[0].text).toContain("do not use exec/Python");
+    expect(result.content[0].text).toContain("Do not fetch raw bars or use exec/Python");
+    expect(result.content[0].text).toContain(
+      'standardIndicatorPolicy: {"authority":"tool_only","recomputeAllowed":false,"unavailableAction":"omit_and_report"}',
+    );
     expect(popRawRecords("tradfi-technical")?.records.at(-1)?.dataType).toBe(
       "technical_indicators",
     );

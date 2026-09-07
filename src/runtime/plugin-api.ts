@@ -11,6 +11,11 @@ export interface AgentToolApi {
   logger: AgentToolLogger;
 }
 
+/** Minimal per-call context used by tools that persist agent-scoped state. */
+export interface AgentToolContext {
+  agentId?: string;
+}
+
 type StringEnumOptions<T extends readonly string[]> = {
   description?: string;
   title?: string;

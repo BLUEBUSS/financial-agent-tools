@@ -33,11 +33,19 @@ Results contain sections so a research bundle can succeed partially. Every
 section has a status, records, and optional issues. Records preserve provider,
 venue, instrument class, timestamps, and units needed to audit later analysis.
 
+The shared contracts in `src/data-contracts/` version provenance, quality, and
+market-series payloads. K-line adapters consume those contracts so cash-equity
+and derivative series cannot silently collapse into the same identity.
+
 ### Runtime adapter
 
 `src/runtime/plugin-api.ts` is intentionally small: a logger interface and two
 JSON Schema helpers. Tool factories therefore integrate with agent runtimes
 without importing an application or gateway.
+
+The capability-status module accepts registration and configuration-presence
+booleans from the host runtime. It never reads credential values and does not
+turn configuration presence into a claim of live-provider verification.
 
 ## Failure semantics
 
@@ -53,6 +61,8 @@ The design fails closed when:
 - Binance equity-linked perpetual intent is not explicit;
 - an EVM chain is outside the configured free-tier boundary;
 - a Dune query is not present in the saved-query allowlist.
+- a market series lacks source attribution or carries incompatible identity
+  metadata.
 
 ## Extending the toolkit
 

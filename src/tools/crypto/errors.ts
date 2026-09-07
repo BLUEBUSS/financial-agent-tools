@@ -10,6 +10,10 @@ export type CryptoErrorCode =
 
 export interface CryptoErrorDetails {
   retryAfterMs?: number;
+  networkStage?: "proxy" | "dns" | "connect" | "tls" | "unknown";
+  causeCode?: string;
+  upstreamResponded?: boolean;
+  httpStatus?: number;
 }
 
 export class CryptoProviderError extends Error {

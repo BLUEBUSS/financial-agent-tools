@@ -3,6 +3,7 @@ import { classifyTradfiPerpetualRoute } from "./routing.js";
 import type { TradfiPerpetualDataInput } from "./schemas.js";
 import {
   TRADFI_PERPETUAL_ANALYTICS_INTERVALS,
+  TRADFI_PERPETUAL_UNDERLYING_TYPES,
   type TradfiPerpetualAction,
   type TradfiPerpetualDataType,
   type TradfiPerpetualQuery,
@@ -11,6 +12,7 @@ import {
 
 const ALLOWED_DEPTHS = new Set([5, 10, 20, 50, 100, 500, 1_000]);
 const ANALYTICS_INTERVALS = new Set<string>(TRADFI_PERPETUAL_ANALYTICS_INTERVALS);
+const UNDERLYING_TYPES = new Set<string>(TRADFI_PERPETUAL_UNDERLYING_TYPES);
 
 const ACTION_DATA_TYPES: Record<
   Exclude<TradfiPerpetualAction, "ohlcv">,
@@ -136,7 +138,7 @@ export function validateTradfiPerpetualResult(
         normalized.venue !== "binance" ||
         normalized.contractType !== "TRADIFI_PERPETUAL" ||
         normalized.isCashEquity !== false ||
-        (normalized.underlyingType !== "EQUITY" && normalized.underlyingType !== "KR_EQUITY")
+        !UNDERLYING_TYPES.has(normalized.underlyingType)
       ) {
         throw new TradfiPerpetualProviderError(
           "UPSTREAM_ERROR",

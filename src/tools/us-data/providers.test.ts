@@ -143,7 +143,7 @@ describe("US data providers", () => {
       });
     });
     const provider = new SecEdgarProvider({
-      userAgent: "financial-agent-tools/0.1 test@example.com",
+      userAgent: "Antlyst/0.1 test@example.com",
       fetchImpl,
       filesBaseUrl: "https://sec-files.test",
       dataBaseUrl: "https://sec-data.test",
@@ -164,11 +164,9 @@ describe("US data providers", () => {
       limit: 1,
     });
 
-    expect(
-      requests.every(
-        (request) => request.userAgent === "financial-agent-tools/0.1 test@example.com",
-      ),
-    ).toBe(true);
+    expect(requests.every((request) => request.userAgent === "Antlyst/0.1 test@example.com")).toBe(
+      true,
+    );
     expect(filings.sections[0].records[0]).toMatchObject({
       form: "10-K",
       cik: "0000320193",

@@ -56,3 +56,60 @@ Location: `src/evaluation/`
 The golden set covers US equity, macro cross-asset, cash-versus-perpetual, and
 crypto multi-signal research. Each case declares required tools, forbidden
 substitutions, quality gates, and fallback policy.
+
+## Standardized K-line analysis
+
+Location: `src/kline/`
+
+The K-line module accepts normalized cash-equity or Binance equity-linked
+perpetual records and produces a single market-series contract. It includes:
+
+- explicit instrument class, venue, currency, and source identity;
+- coverage and staleness metadata, including provisional open candles;
+- deterministic MA, MACD, RSI, Bollinger Band, price-level, pattern, and
+  annotation calculations;
+- evidence-ranked two-week scenario paths whose probabilities are labelled as
+  deterministic heuristics rather than calibrated forecasts.
+
+The module deliberately keeps cash equities and derivative proxies distinct.
+Provider adapters are injectable, so unit tests do not require live network
+access.
+
+## Data contracts
+
+Location: `src/data-contracts/`
+
+The package exports versioned contracts for provenance, quality summaries, and
+market series. Downstream runtimes can use these contracts to fail closed on
+missing attribution, partial coverage, stale observations, or incompatible
+schema versions.
+
+## X market intelligence
+
+Location: `src/x-market-intelligence/`
+
+| Tool           | Responsibility                                                                    |
+| -------------- | --------------------------------------------------------------------------------- |
+| `market_pulse` | Sync allowlisted X sources, preserve Articles, build research context and digests |
+
+The module filters social content through explicit finance-relevance rules,
+derives structured signals, and preserves links back to the source post. The
+tool accepts a runtime-neutral workspace adapter for persisted state and
+artifacts. A deterministic fixture supports offline tests; live X API access
+requires `X_API_BEARER_TOKEN`.
+
+X posts remain unverified external claims. They must not replace filings,
+issuer disclosures, or primary market data in a research conclusion.
+
+## Capability status
+
+Location: `src/capabilities/`
+
+| Tool                     | Responsibility                                                            |
+| ------------------------ | ------------------------------------------------------------------------- |
+| `data_capability_status` | Report actual registration, provider routes, configuration, and contracts |
+
+Callers provide tool-registration and configuration-presence booleans. The
+result distinguishes public, configured-but-unverified, fixture-only,
+unconfigured, and unregistered states. It reports configuration names only and
+never reads or returns secret values.

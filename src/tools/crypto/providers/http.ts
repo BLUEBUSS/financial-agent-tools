@@ -94,12 +94,94 @@ async function fetchWithTimeout(
 function normalizeRequestError(error: unknown, url: URL): CryptoProviderError {
   if (error instanceof CryptoProviderError) return error;
   if (error instanceof Error && error.name === "AbortError") {
-    return new CryptoProviderError("TIMEOUT", `Request timed out: ${url.host}`);
+    return new CryptoProviderError("TIMEOUT", `Request timed out: ${url.host}`, {
+      networkStage: "connect",
+      upstreamResponded: false,
+    });
   }
+  const diagnostic = classifyNetworkFailure(error);
   return new CryptoProviderError(
     "NETWORK_UNAVAILABLE",
-    `Network route to ${url.host} failed: ${error instanceof Error ? error.message : String(error)}. This does not confirm an upstream outage; check the configured proxy, PAC route, and direct connectivity.`,
+    `Network route to ${url.host} failed: ${diagnostic.message}. This does not confirm an upstream outage.`,
+    {
+      networkStage: diagnostic.stage,
+      causeCode: diagnostic.causeCode,
+      upstreamResponded: false,
+    },
   );
+}
+
+function classifyNetworkFailure(error: unknown): {
+  stage: "proxy" | "dns" | "connect" | "tls" | "unknown";
+  causeCode?: string;
+  message: string;
+} {
+  const chain: unknown[] = [];
+  let current: unknown = error;
+  while (current && chain.length < 6) {
+    chain.push(current);
+    current =
+      typeof current === "object" && "cause" in current
+        ? (current as { cause?: unknown }).cause
+        : undefined;
+  }
+  const causeCode = chain
+    .map((item) =>
+      typeof item === "object" && item && "code" in item
+        ? String((item as { code?: unknown }).code ?? "")
+        : "",
+    )
+    .find(Boolean);
+  const diagnosticText = chain
+    .map((item) => (item instanceof Error ? item.message : String(item)))
+    .join(" ");
+  const isLoopback = /(?:127(?:\.\d{1,3}){3}|localhost|\[?::1\]?)/i.test(diagnosticText);
+
+  if (causeCode === "ECONNREFUSED" && isLoopback) {
+    return {
+      stage: "proxy",
+      causeCode,
+      message:
+        "the configured local proxy listener refused the connection; verify that the Windows proxy application and port are running",
+    };
+  }
+  if (causeCode === "ENOTFOUND" || causeCode === "EAI_AGAIN") {
+    return {
+      stage: "dns",
+      causeCode,
+      message: "DNS resolution failed before the upstream could reply; check DNS and proxy routing",
+    };
+  }
+  if (causeCode === "UND_ERR_CONNECT_TIMEOUT" || causeCode === "ETIMEDOUT") {
+    return {
+      stage: "connect",
+      causeCode,
+      message:
+        "the connection timed out before the upstream replied; check the proxy route and direct connectivity",
+    };
+  }
+  if (causeCode === "ECONNREFUSED" || causeCode === "ECONNRESET") {
+    return {
+      stage: "connect",
+      causeCode,
+      message:
+        "the connection failed before the upstream replied; check the selected network route",
+    };
+  }
+  if (causeCode?.startsWith("CERT_") || causeCode?.includes("TLS")) {
+    return {
+      stage: "tls",
+      causeCode,
+      message:
+        "TLS negotiation failed before an HTTP response; check certificates and proxy interception",
+    };
+  }
+  return {
+    stage: "unknown",
+    causeCode,
+    message:
+      "no HTTP response was received; check the configured proxy, Windows system route, DNS, and direct connectivity",
+  };
 }
 
 function responseError(response: Response, url: URL): CryptoProviderError {
@@ -109,20 +191,31 @@ function responseError(response: Response, url: URL): CryptoProviderError {
     return new CryptoProviderError(
       "AUTHENTICATION_FAILED",
       `${url.host} rejected the API credentials.`,
+      { upstreamResponded: true, httpStatus: response.status },
     );
   }
   if (response.status === 429) {
     return new CryptoProviderError("RATE_LIMITED", `${url.host} rate limit exceeded.`, {
       retryAfterMs,
+      upstreamResponded: true,
+      httpStatus: response.status,
     });
   }
   if (response.status >= 500) {
     return new CryptoProviderError(
       "UPSTREAM_UNAVAILABLE",
       `${url.host} returned HTTP ${response.status}.`,
+      { upstreamResponded: true, httpStatus: response.status },
     );
   }
-  return new CryptoProviderError("UPSTREAM_ERROR", `${url.host} returned HTTP ${response.status}.`);
+  return new CryptoProviderError(
+    "UPSTREAM_ERROR",
+    `${url.host} returned HTTP ${response.status}.`,
+    {
+      upstreamResponded: true,
+      httpStatus: response.status,
+    },
+  );
 }
 
 function isRetryable(error: CryptoProviderError): boolean {

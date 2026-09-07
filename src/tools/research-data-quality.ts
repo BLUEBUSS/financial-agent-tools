@@ -1,17 +1,15 @@
-export type ResearchDataQualityGrade = "good" | "degraded" | "failed";
+import {
+  assessDataQuality,
+  type DataCitation,
+  type DataQualityGrade,
+  type DataQualitySummary,
+} from "../data-contracts/index.js";
 
-export interface ResearchDataCitation {
-  label: string;
-  url: string;
-}
+export type ResearchDataQualityGrade = DataQualityGrade;
 
-export interface ResearchDataQuality {
-  grade: ResearchDataQualityGrade;
-  score: number;
-  recordCount: number;
-  citations: ResearchDataCitation[];
-  issueCodes: string[];
-}
+export interface ResearchDataCitation extends DataCitation {}
+
+export interface ResearchDataQuality extends DataQualitySummary {}
 
 interface ResearchQualityInput {
   status: "complete" | "partial";
@@ -68,20 +66,12 @@ const PROVIDER_CITATIONS: Array<{
 ];
 
 export function assessResearchDataQuality(input: ResearchQualityInput): ResearchDataQuality {
-  const issueCodes = [...new Set((input.issues ?? []).map((issue) => issue.code))];
-  let score = input.records.length === 0 ? 0 : 100;
-  if (input.status === "partial") score = Math.max(0, score - 25);
-
-  const grade: ResearchDataQualityGrade =
-    score === 0 ? "failed" : score < 100 ? "degraded" : "good";
-
-  return {
-    grade,
-    score,
-    recordCount: input.records.length,
+  return assessDataQuality({
+    ...input,
     citations: citationsForRecords(input.records),
-    issueCodes,
-  };
+    isAttributed: (record) => Boolean(record.provider),
+    failOnMissingAttribution: true,
+  });
 }
 
 export function formatResearchDataQuality(quality: ResearchDataQuality): string {

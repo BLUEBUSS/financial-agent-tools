@@ -81,6 +81,18 @@ export const TRADFI_AGENT_ROUTING_CASES: readonly TradfiAgentRoutingCase[] = [
     shouldUseTradfiPerpetualData: true,
   },
   {
+    id: "positive-zhipu-hk-equity-perpetual",
+    userQuery: "结合智谱近30日日K做技术分析，采用 BN 上的股票永续合约数据",
+    expectedTool: "tradfi_perpetual_data",
+    shouldUseTradfiPerpetualData: true,
+  },
+  {
+    id: "positive-cxmt-cn-equity-perpetual",
+    userQuery: "查看 Binance 长鑫存储 CXMT 股票永续合约的行情与交易时段",
+    expectedTool: "tradfi_perpetual_data",
+    shouldUseTradfiPerpetualData: true,
+  },
+  {
     id: "negative-cash-nvda",
     userQuery: "看看英伟达最近三个月的现金美股走势",
     expectedTool: "us_equity_market_data",
@@ -156,6 +168,18 @@ export const TRADFI_AGENT_ROUTING_CASES: readonly TradfiAgentRoutingCase[] = [
     id: "negative-binance-account",
     userQuery: "帮我查 Binance 账户里的持仓余额",
     expectedTool: null,
+    shouldUseTradfiPerpetualData: false,
+  },
+  {
+    id: "negative-zhipu-cash-hk-equity",
+    userQuery: "查看 Binance 上智谱的现金港股价格，不要合约数据",
+    expectedTool: "hk_equity_market_data",
+    shouldUseTradfiPerpetualData: false,
+  },
+  {
+    id: "negative-cxmt-cash-a-share",
+    userQuery: "查看 Binance 上长鑫存储的现金 A 股价格，不要永续数据",
+    expectedTool: "a_stock_equity",
     shouldUseTradfiPerpetualData: false,
   },
 ] as const;

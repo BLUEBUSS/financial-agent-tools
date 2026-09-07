@@ -4,6 +4,8 @@ export type TradfiPerpetualErrorCode =
   | "INVALID_ARGUMENT"
   | "VENUE_INTENT_REQUIRED"
   | "UNSUPPORTED_INSTRUMENT_CLASS"
+  | "AMBIGUOUS_INSTRUMENT"
+  | "MARKET_MISMATCH"
   | "NO_DATA"
   | "RATE_LIMITED"
   | "TIMEOUT"
@@ -14,6 +16,10 @@ export type TradfiPerpetualErrorCode =
 
 export interface TradfiPerpetualErrorDetails {
   retryAfterMs?: number;
+  networkStage?: "proxy" | "dns" | "connect" | "tls" | "unknown";
+  causeCode?: string;
+  upstreamResponded?: boolean;
+  httpStatus?: number;
 }
 
 export class TradfiPerpetualProviderError extends Error {

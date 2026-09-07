@@ -12,4 +12,6 @@ export const PROVENANCE_TRACKED_TOOLS = new Set([
   "us_equity_market_data",
   "us_equity_filings",
   "us_equity_fundamentals",
+  "kline_analysis",
+  "market_pulse",
 ]);

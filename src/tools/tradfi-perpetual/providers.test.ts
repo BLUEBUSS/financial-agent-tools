@@ -4,6 +4,8 @@ import { BinanceTradfiPerpetualProvider } from "./providers/binance.js";
 
 const NOW = Date.parse("2026-07-14T12:00:00.000Z");
 const SKHYNIX_ONBOARD = Date.parse("2026-06-02T00:00:00.000Z");
+const ZHIPU_ONBOARD = Date.parse("2026-07-17T03:05:00.000Z");
+const CXMT_ONBOARD = Date.parse("2026-08-18T05:00:00.000Z");
 
 function jsonResponse(value: unknown, status = 200): Response {
   return Response.json(value, { status });
@@ -38,6 +40,30 @@ function exchangeInfo() {
         quoteAsset: "USDT",
         marginAsset: "USDT",
         underlyingType: "EQUITY",
+        underlyingSubType: ["TradFi"],
+      },
+      {
+        symbol: "ZHIPUUSDT",
+        pair: "ZHIPUUSDT",
+        contractType: "TRADIFI_PERPETUAL",
+        onboardDate: ZHIPU_ONBOARD,
+        status: "TRADING",
+        baseAsset: "ZHIPU",
+        quoteAsset: "USDT",
+        marginAsset: "USDT",
+        underlyingType: "HK_EQUITY",
+        underlyingSubType: ["TradFi"],
+      },
+      {
+        symbol: "CXMTUSDT",
+        pair: "CXMTUSDT",
+        contractType: "TRADIFI_PERPETUAL",
+        onboardDate: CXMT_ONBOARD,
+        status: "TRADING",
+        baseAsset: "CXMT",
+        quoteAsset: "USDT",
+        marginAsset: "USDT",
+        underlyingType: "CN_EQUITY",
         underlyingSubType: ["TradFi"],
       },
       {
@@ -86,7 +112,7 @@ function providerWith(fetchImpl: typeof fetch) {
 }
 
 describe("BinanceTradfiPerpetualProvider instrument boundaries", () => {
-  it("lists only equity-linked and Korean-equity TradFi perpetuals", async () => {
+  it("lists US, Korean, Hong Kong, and China equity-linked TradFi perpetuals", async () => {
     const provider = providerWith(async (input) => {
       expect(new URL(String(input)).pathname).toBe("/fapi/v1/exchangeInfo");
       return jsonResponse(exchangeInfo());
@@ -100,10 +126,18 @@ describe("BinanceTradfiPerpetualProvider instrument boundaries", () => {
 
     expect(result.status).toBe("complete");
     expect(result.sections[0].records.map((record) => record.venueSymbol)).toEqual([
+      "CXMTUSDT",
       "NVDAUSDT",
+      "ZHIPUUSDT",
       "SKHYNIXUSDT",
     ]);
     expect(result.sections[0].records.every((record) => record.isCashEquity === false)).toBe(true);
+    expect(result.sections[0].records.map((record) => record.underlyingMarket)).toEqual([
+      "CN_EQUITY",
+      "US_EQUITY",
+      "HK_EQUITY",
+      "KR_EQUITY",
+    ]);
   });
 
   it("rejects an explicit Binance BTC request before provider execution", () => {
@@ -135,6 +169,79 @@ describe("BinanceTradfiPerpetualProvider instrument boundaries", () => {
 });
 
 describe("BinanceTradfiPerpetualProvider market data", () => {
+  it.each([
+    ["智谱", "ZHIPUUSDT", "HK_EQUITY", "hk_equity_perpetual"],
+    ["长鑫存储", "CXMTUSDT", "CN_EQUITY", "cn_equity_perpetual"],
+  ] as const)(
+    "resolves the %s alias and preserves its Binance market identity and schedule",
+    async (alias, venueSymbol, underlyingMarket, instrumentClass) => {
+      const provider = providerWith(async (input) => {
+        const url = new URL(String(input));
+        if (url.pathname === "/fapi/v1/exchangeInfo") return jsonResponse(exchangeInfo());
+        if (url.pathname === "/fapi/v1/ticker/24hr") {
+          return jsonResponse({
+            lastPrice: "100",
+            weightedAvgPrice: "99",
+            priceChange: "1",
+            priceChangePercent: "1.01",
+            volume: "1000",
+            quoteVolume: "100000",
+            closeTime: NOW,
+          });
+        }
+        if (url.pathname === "/fapi/v1/premiumIndex") {
+          return jsonResponse({
+            markPrice: "100",
+            indexPrice: "100",
+            lastFundingRate: "0.0001",
+            nextFundingTime: NOW + 3_600_000,
+            time: NOW,
+          });
+        }
+        if (url.pathname === "/fapi/v1/ticker/bookTicker") {
+          return jsonResponse({ bidPrice: "99.9", bidQty: "10", askPrice: "100.1", askQty: "8" });
+        }
+        if (url.pathname === "/fapi/v1/tradingSchedule") {
+          return jsonResponse({
+            updateTime: NOW,
+            marketSchedules: {
+              [underlyingMarket]: {
+                sessions: [
+                  { startTime: NOW - 3_600_000, endTime: NOW + 3_600_000, type: "REGULAR" },
+                ],
+              },
+            },
+          });
+        }
+        return jsonResponse({ message: "unexpected" }, 404);
+      });
+
+      const result = await provider.getData(
+        normalizeTradfiPerpetualInput({
+          user_query: `查看 Binance ${alias} 股票永续快照`,
+          action: "snapshot",
+          symbol: alias,
+        }),
+      );
+
+      expect(result.status).toBe("complete");
+      expect(result.sections[0].records[0]).toMatchObject({
+        venueSymbol,
+        underlyingMarket,
+        underlyingType: underlyingMarket,
+        instrumentClass,
+        quoteAsset: "USDT",
+        settlementAsset: "USDT",
+        isCashEquity: false,
+      });
+      expect(result.sections[1].records[0]).toMatchObject({
+        venueSymbol,
+        underlyingMarket,
+        dataType: "trading_schedule",
+      });
+    },
+  );
+
   it("resolves the SK 海力士 alias and reports listing-limited OHLCV coverage", async () => {
     const urls: URL[] = [];
     const provider = providerWith(async (input) => {

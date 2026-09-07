@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   deriveTechnicalIndicatorsSection,
   enrichTradfiPerpetualResultWithAnalytics,
+  formatTechnicalAnalysisResult,
   type TradfiPerpetualQuery,
   type TradfiPerpetualRecord,
   type TradfiPerpetualSection,
@@ -113,6 +114,11 @@ describe("deterministic TradFi technical indicators", () => {
       requiredBars: 28,
       availableBars: 20,
     });
+    expect((record as Record<string, unknown>).standardIndicatorPolicy).toEqual({
+      authority: "tool_only",
+      recomputeAllowed: false,
+      unavailableAction: "omit_and_report",
+    });
   });
 
   it("propagates partial source coverage to the derived section", () => {
@@ -140,6 +146,43 @@ describe("deterministic TradFi technical indicators", () => {
     expect(derived.status).toBe("partial");
     expect(derived.records).toEqual([]);
     expect(derived.issues?.[0].message).toContain("No closed trade_ohlcv bars");
+  });
+
+  it("preserves the instrument identity when no closed bars can produce indicators", () => {
+    const openBar = {
+      ...kline(0, false),
+      instrumentClass: "cn_equity_perpetual" as const,
+      venueSymbol: "CXMTUSDT",
+      underlyingSymbol: "CXMT",
+      underlyingMarket: "CN_EQUITY" as const,
+      underlyingType: "CN_EQUITY" as const,
+    };
+    const tradeSection = {
+      dataType: "trade_ohlcv" as const,
+      status: "complete" as const,
+      records: [openBar],
+    };
+    const indicatorSection = deriveTechnicalIndicatorsSection(query(), tradeSection);
+    const result = {
+      status: "partial" as const,
+      sections: [
+        {
+          dataType: "snapshot" as const,
+          status: "complete" as const,
+          records: [{ ...openBar, dataType: "snapshot" as const, lastPrice: 100 }],
+        },
+        tradeSection,
+        indicatorSection,
+      ],
+    };
+
+    const summary = formatTechnicalAnalysisResult(result);
+
+    expect(summary).toContain(
+      "instrument: CXMTUSDT | underlying: CXMT | market: CN_EQUITY | contractType: TRADIFI_PERPETUAL",
+    );
+    expect(summary).toContain('snapshot: {"timestamp":"2026-01-01T00:00:00.000Z","lastPrice":100}');
+    expect(summary).toContain("technical_indicators: unavailable");
   });
 
   it("adds analytics only to technical_analysis_input results", () => {

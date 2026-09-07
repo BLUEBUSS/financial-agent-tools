@@ -110,6 +110,11 @@ export function deriveTechnicalIndicatorsSection(
     calculatedIndicators: collector.calculated,
     unavailableIndicators: collector.unavailable,
     warnings,
+    standardIndicatorPolicy: {
+      authority: "tool_only",
+      recomputeAllowed: false,
+      unavailableAction: "omit_and_report",
+    },
     ...collector.values,
   };
 

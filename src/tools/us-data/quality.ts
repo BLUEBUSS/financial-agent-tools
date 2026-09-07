@@ -1,18 +1,16 @@
+import {
+  assessDataQuality,
+  type DataCitation,
+  type DataQualityGrade,
+  type DataQualitySummary,
+} from "../../data-contracts/index.js";
 import type { UsDataProviderIssue, UsDataProviderResult, UsDataRecord } from "./types.js";
 
-export type UsDataQualityGrade = "good" | "degraded" | "failed";
+export type UsDataQualityGrade = DataQualityGrade;
 
-export interface UsDataCitation {
-  label: string;
-  url: string;
-}
+export interface UsDataCitation extends DataCitation {}
 
-export interface UsDataQualitySummary {
-  grade: UsDataQualityGrade;
-  score: number;
-  recordCount: number;
-  fallbackUsed: boolean;
-  citations: UsDataCitation[];
+export interface UsDataQualitySummary extends DataQualitySummary {
   issues: UsDataProviderIssue[];
 }
 
@@ -24,26 +22,18 @@ export function assessUsDataQuality(
     ...(result.issues ?? []),
     ...result.sections.flatMap((section) => section.issues ?? []),
   ];
-  const fallbackUsed = issues.some((issue) => issue.code === "PROVIDER_FALLBACK");
-  const missingAttribution = records.some((record) => !record.provider || !record.source);
   const isPartial =
     result.status === "partial" || result.sections.some((section) => section.status === "partial");
 
-  let score = 100;
-  if (fallbackUsed) score -= 15;
-  if (isPartial) score -= 25;
-  if (missingAttribution) score -= 40;
-  if (records.length === 0) score = 0;
-
-  const grade: UsDataQualityGrade =
-    score === 0 || missingAttribution ? "failed" : score < 100 ? "degraded" : "good";
-
   return {
-    grade,
-    score,
-    recordCount: records.length,
-    fallbackUsed,
-    citations: buildCitations(records),
+    ...assessDataQuality({
+      status: isPartial ? "partial" : "complete",
+      records,
+      issues,
+      citations: buildCitations(records),
+      isAttributed: (record) => Boolean(record.provider && record.source),
+      failOnMissingAttribution: true,
+    }),
     issues,
   };
 }

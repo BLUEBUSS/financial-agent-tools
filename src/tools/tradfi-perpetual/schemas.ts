@@ -24,7 +24,7 @@ export const TradfiPerpetualDataInputSchema = Type.Object(
         minLength: 1,
         maxLength: 80,
         description:
-          "Underlying ticker, Binance venue symbol, or supported company alias, for example NVDA, SKHYNIXUSDT, or SK 海力士. Optional only for instruments.",
+          "Exact company name or security code from the original user request, or an exact Binance venue symbol. Never translate a company name or invent a ticker; the provider resolves aliases and listing-market intent. Optional only for instruments.",
       }),
     ),
     price_series: optionalStringEnum(TRADFI_PERPETUAL_PRICE_SERIES, {

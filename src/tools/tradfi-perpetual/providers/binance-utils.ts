@@ -1,26 +1,38 @@
 import type {
   TradfiPerpetualCoverage,
+  TradfiPerpetualInstrumentClass,
   TradfiPerpetualIssue,
   TradfiPerpetualRecord,
+  TradfiPerpetualUnderlyingMarket,
   TradfiPerpetualUnderlyingType,
 } from "../types.js";
+import { TRADFI_PERPETUAL_UNDERLYING_TYPES } from "../types.js";
 
-const ELIGIBLE_UNDERLYING_TYPES = new Set<TradfiPerpetualUnderlyingType>(["EQUITY", "KR_EQUITY"]);
+const ELIGIBLE_UNDERLYING_TYPES = new Set<string>(TRADFI_PERPETUAL_UNDERLYING_TYPES);
 
-const INSTRUMENT_ALIASES: Record<string, string> = {
-  sk海力士: "SKHYNIX",
-  海力士: "SKHYNIX",
-  skhynix: "SKHYNIX",
-  英伟达: "NVDA",
-  苹果: "AAPL",
-  美光: "MU",
-  台积电: "TSM",
-  三星: "SAMSUNG",
-  三星电子: "SAMSUNG",
-  现代汽车: "HYUNDAI",
-  谷歌: "GOOGL",
-  微软: "MSFT",
-  亚马逊: "AMZN",
+const MARKET_IDENTITIES: Record<
+  TradfiPerpetualUnderlyingType,
+  {
+    underlyingMarket: TradfiPerpetualUnderlyingMarket;
+    instrumentClass: TradfiPerpetualInstrumentClass;
+  }
+> = {
+  EQUITY: {
+    underlyingMarket: "US_EQUITY",
+    instrumentClass: "equity_linked_perpetual",
+  },
+  KR_EQUITY: {
+    underlyingMarket: "KR_EQUITY",
+    instrumentClass: "kr_equity_perpetual",
+  },
+  HK_EQUITY: {
+    underlyingMarket: "HK_EQUITY",
+    instrumentClass: "hk_equity_perpetual",
+  },
+  CN_EQUITY: {
+    underlyingMarket: "CN_EQUITY",
+    instrumentClass: "cn_equity_perpetual",
+  },
 };
 
 export interface BinanceInstrument {
@@ -54,19 +66,15 @@ export interface TimedRecord extends TradfiPerpetualRecord {
   eventTime: number;
 }
 
-export function normalizeInstrumentAlias(value: string): string {
-  const key = value
-    .trim()
-    .toLowerCase()
-    .replace(/[\s._\-/]+/g, "");
-  const alias = INSTRUMENT_ALIASES[key];
-  if (alias) return alias;
-  const direct = value.toUpperCase().replace(/[^A-Z0-9]/g, "");
-  return direct.endsWith("USDT") ? direct.slice(0, -4) : direct;
+export function isEligibleUnderlyingType(value: string): value is TradfiPerpetualUnderlyingType {
+  return ELIGIBLE_UNDERLYING_TYPES.has(value);
 }
 
-export function isEligibleUnderlyingType(value: string): value is TradfiPerpetualUnderlyingType {
-  return ELIGIBLE_UNDERLYING_TYPES.has(value as TradfiPerpetualUnderlyingType);
+export function marketIdentityForUnderlyingType(underlyingType: TradfiPerpetualUnderlyingType): {
+  underlyingMarket: TradfiPerpetualUnderlyingMarket;
+  instrumentClass: TradfiPerpetualInstrumentClass;
+} {
+  return MARKET_IDENTITIES[underlyingType];
 }
 
 export function coverageFrom(window: TimeWindow, records: TimedRecord[]): TradfiPerpetualCoverage {

@@ -14,6 +14,7 @@ import type {
   TradfiPerpetualSection,
   TradfiPerpetualUnderlyingType,
 } from "../types.js";
+import { resolveBinanceInstrument } from "./binance-instrument-resolver.js";
 import {
   asRecord,
   coverageFrom,
@@ -21,7 +22,7 @@ import {
   decimalPercent,
   isEligibleUnderlyingType,
   iso,
-  normalizeInstrumentAlias,
+  marketIdentityForUnderlyingType,
   numeric,
   optionalIso,
   stringArray,
@@ -68,7 +69,7 @@ export class BinanceTradfiPerpetualProvider implements TradfiPerpetualProvider {
       return { status: section.status, sections: [section] };
     }
 
-    const instrument = this.resolveInstrument(query.symbol ?? "", symbols);
+    const instrument = resolveBinanceInstrument(query, symbols);
     const settled = await Promise.allSettled(
       query.dataTypes.map((dataType) => this.getSection(query, instrument, dataType)),
     );
@@ -109,7 +110,7 @@ export class BinanceTradfiPerpetualProvider implements TradfiPerpetualProvider {
   ): TradfiPerpetualSection {
     const eligible = this.eligibleInstruments(symbols);
     const selected = query.symbol
-      ? [this.resolveInstrument(query.symbol, symbols)]
+      ? [resolveBinanceInstrument(query, symbols)]
       : eligible
           .sort((left, right) =>
             `${left.underlyingType}:${left.baseAsset}`.localeCompare(
@@ -488,33 +489,6 @@ export class BinanceTradfiPerpetualProvider implements TradfiPerpetualProvider {
     };
   }
 
-  private resolveInstrument(input: string, symbols: BinanceInstrument[]): BinanceInstrument {
-    const underlying = normalizeInstrumentAlias(input);
-    const venueSymbol = underlying.endsWith("USDT") ? underlying : `${underlying}USDT`;
-    const instrument = symbols.find(
-      (candidate) =>
-        candidate.symbol.toUpperCase() === venueSymbol ||
-        candidate.baseAsset.toUpperCase() === underlying,
-    );
-    if (!instrument) {
-      throw new TradfiPerpetualProviderError(
-        "NO_DATA",
-        `Binance does not list a matching USDⓈ-M instrument for "${input}".`,
-      );
-    }
-    if (
-      instrument.contractType !== "TRADIFI_PERPETUAL" ||
-      !isEligibleUnderlyingType(instrument.underlyingType) ||
-      instrument.quoteAsset !== "USDT"
-    ) {
-      throw new TradfiPerpetualProviderError(
-        "UNSUPPORTED_INSTRUMENT_CLASS",
-        `${instrument.symbol} is not an eligible Binance equity-linked TradFi perpetual. Crypto, commodity, and PREMARKET contracts are intentionally excluded.`,
-      );
-    }
-    return instrument;
-  }
-
   private eligibleInstruments(symbols: BinanceInstrument[]): BinanceInstrument[] {
     return symbols.filter(
       (instrument) =>
@@ -531,14 +505,14 @@ export class BinanceTradfiPerpetualProvider implements TradfiPerpetualProvider {
     sourceEndpoint: string,
   ): TradfiPerpetualRecord {
     const underlyingType = instrument.underlyingType as TradfiPerpetualUnderlyingType;
+    const marketIdentity = marketIdentityForUnderlyingType(underlyingType);
     return {
       dataType,
-      instrumentClass:
-        underlyingType === "KR_EQUITY" ? "kr_equity_perpetual" : "equity_linked_perpetual",
+      instrumentClass: marketIdentity.instrumentClass,
       venue: "binance",
       venueSymbol: instrument.symbol,
       underlyingSymbol: instrument.baseAsset,
-      underlyingMarket: underlyingType === "KR_EQUITY" ? "KR_EQUITY" : "US_EQUITY",
+      underlyingMarket: marketIdentity.underlyingMarket,
       underlyingType,
       underlyingSubTypes: stringArray(instrument.underlyingSubType),
       quoteAsset: instrument.quoteAsset,

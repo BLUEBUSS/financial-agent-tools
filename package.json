@@ -1,7 +1,7 @@
 {
   "name": "financial-agent-tools",
   "version": "0.1.0",
-  "description": "Provider-neutral TypeScript tools for crypto, US equity, macro, and TradFi perpetual research agents.",
+  "description": "Provider-neutral TypeScript tools for crypto, US equity, macro, TradFi perpetual, and K-line research agents.",
   "keywords": [
     "ai-agent",
     "cryptocurrency",
@@ -32,6 +32,10 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./capabilities": {
+      "types": "./dist/capabilities/index.d.ts",
+      "default": "./dist/capabilities/index.js"
+    },
     "./crypto": {
       "types": "./dist/tools/crypto/index.d.ts",
       "default": "./dist/tools/crypto/index.js"
@@ -43,6 +47,18 @@
     "./tradfi-perpetual": {
       "types": "./dist/tools/tradfi-perpetual/index.d.ts",
       "default": "./dist/tools/tradfi-perpetual/index.js"
+    },
+    "./data-contracts": {
+      "types": "./dist/data-contracts/index.d.ts",
+      "default": "./dist/data-contracts/index.js"
+    },
+    "./kline": {
+      "types": "./dist/kline/index.d.ts",
+      "default": "./dist/kline/index.js"
+    },
+    "./x-market-intelligence": {
+      "types": "./dist/x-market-intelligence/index.d.ts",
+      "default": "./dist/x-market-intelligence/index.js"
     },
     "./evaluation": {
       "types": "./dist/evaluation/research-golden-cases.d.ts",

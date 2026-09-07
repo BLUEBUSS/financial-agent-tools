@@ -53,7 +53,7 @@ export function formatTechnicalAnalysisResult(result: TradfiPerpetualResult): st
     (section) => section.dataType === "technical_indicators",
   );
   const indicator = indicatorSection?.records[0];
-  if (!indicator) return formatMissingIndicators(result, indicatorSection);
+  if (!indicator) return formatMissingIndicators(result, indicatorSection, snapshot);
 
   const values = Object.fromEntries(
     TECHNICAL_VALUE_FIELDS.flatMap((field) =>
@@ -88,11 +88,12 @@ export function formatTechnicalAnalysisResult(result: TradfiPerpetualResult): st
       values,
     })}`,
     `unavailableIndicators: ${JSON.stringify(indicator.unavailableIndicators ?? [])}`,
+    `standardIndicatorPolicy: ${JSON.stringify(indicator.standardIndicatorPolicy)}`,
     `warnings: ${JSON.stringify(warnings)}`,
     indicatorSection?.coverage
       ? `coverage: ${JSON.stringify(indicatorSection.coverage)}`
       : undefined,
-    "instruction: use technical_indicators directly; do not use exec/Python for standard indicators.",
+    "instruction: unavailable standard indicators are authoritative omissions; omit and report them. Do not fetch raw bars or use exec/Python to recompute them.",
     "notice: Binance TradFi perpetuals are USDT-settled derivatives, not cash equities.",
   ];
   return lines.filter(Boolean).join("\n");
@@ -114,13 +115,20 @@ function numericField(record: TradfiPerpetualRecord, field: string): number | un
 function formatMissingIndicators(
   result: TradfiPerpetualResult,
   section?: TradfiPerpetualSection,
+  snapshot?: TradfiPerpetualRecord,
 ): string {
   const issues = [...(result.issues ?? []), ...(section?.issues ?? [])];
   return [
     `section: technical_analysis_input | status: ${result.status} | isCashEquity: false`,
+    snapshot
+      ? `instrument: ${snapshot.venueSymbol} | underlying: ${snapshot.underlyingSymbol} | market: ${snapshot.underlyingMarket} | contractType: ${snapshot.contractType}`
+      : undefined,
+    snapshot ? `snapshot: ${JSON.stringify(compactSnapshot(snapshot))}` : undefined,
     "technical_indicators: unavailable",
+    'standardIndicatorPolicy: {"authority":"tool_only","recomputeAllowed":false,"unavailableAction":"omit_and_report"}',
     issues.length ? `issues: ${JSON.stringify(issues)}` : undefined,
     section?.coverage ? `coverage: ${JSON.stringify(section.coverage)}` : undefined,
+    "instruction: report the indicator data gap; do not fetch raw bars or use exec/Python to manufacture standard indicators.",
     "notice: Binance TradFi perpetuals are USDT-settled derivatives, not cash equities or ownership of the underlying security.",
   ]
     .filter(Boolean)

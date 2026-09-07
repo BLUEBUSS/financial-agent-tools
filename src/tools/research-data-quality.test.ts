@@ -10,6 +10,13 @@ describe("shared research data quality", () => {
     });
 
     expect(quality.grade).toBe("degraded");
+    expect(quality).toMatchObject({
+      schemaVersion: "fin-core.data-quality.v1",
+      status: "partial",
+      fallbackUsed: false,
+      attributedRecordCount: 1,
+      issueCodes: ["COVERAGE_LIMITED"],
+    });
     expect(quality.citations).toEqual([
       {
         label: "Binance",
@@ -22,6 +29,19 @@ describe("shared research data quality", () => {
   it("fails closed when a successful provider response has no records", () => {
     expect(
       assessResearchDataQuality({ status: "complete", records: [], issues: [] }),
-    ).toMatchObject({ grade: "failed", score: 0, recordCount: 0 });
+    ).toMatchObject({
+      schemaVersion: "fin-core.data-quality.v1",
+      status: "complete",
+      grade: "failed",
+      score: 0,
+      recordCount: 0,
+      attributedRecordCount: 0,
+    });
+  });
+
+  it("fails closed when records have no provider attribution", () => {
+    expect(
+      assessResearchDataQuality({ status: "complete", records: [{ value: 1 }], issues: [] }),
+    ).toMatchObject({ grade: "failed", score: 60, attributedRecordCount: 0 });
   });
 });

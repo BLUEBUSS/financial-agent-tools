@@ -6,7 +6,7 @@ import {
 } from "./index.js";
 
 describe("tradfi_perpetual_data Agent routing golden set", () => {
-  it("keeps a balanced set of about twenty positive and negative user requests", () => {
+  it("keeps a balanced set of positive and negative user requests", () => {
     const positives = TRADFI_AGENT_ROUTING_CASES.filter(
       (testCase) => testCase.shouldUseTradfiPerpetualData,
     );
@@ -14,9 +14,9 @@ describe("tradfi_perpetual_data Agent routing golden set", () => {
       (testCase) => !testCase.shouldUseTradfiPerpetualData,
     );
 
-    expect(TRADFI_AGENT_ROUTING_CASES).toHaveLength(25);
-    expect(positives).toHaveLength(12);
-    expect(negatives).toHaveLength(13);
+    expect(TRADFI_AGENT_ROUTING_CASES).toHaveLength(29);
+    expect(positives).toHaveLength(14);
+    expect(negatives).toHaveLength(15);
   });
 
   it.each(TRADFI_AGENT_ROUTING_CASES)("$id routes to the intended tool boundary", (testCase) => {
@@ -26,11 +26,11 @@ describe("tradfi_perpetual_data Agent routing golden set", () => {
 
   it("meets the deterministic route quality gate", () => {
     expect(evaluateTradfiAgentRouting()).toEqual({
-      caseCount: 25,
-      positiveCount: 12,
-      negativeCount: 13,
-      truePositive: 12,
-      trueNegative: 13,
+      caseCount: 29,
+      positiveCount: 14,
+      negativeCount: 15,
+      truePositive: 14,
+      trueNegative: 15,
       falsePositive: 0,
       falseNegative: 0,
       accuracy: 1,

@@ -58,12 +58,24 @@ export const TRADFI_PERPETUAL_DATA_TYPES = [
   "technical_indicators",
 ] as const;
 
+export const TRADFI_PERPETUAL_UNDERLYING_TYPES = [
+  "EQUITY",
+  "KR_EQUITY",
+  "HK_EQUITY",
+  "CN_EQUITY",
+] as const;
+
 export type TradfiPerpetualAction = (typeof TRADFI_PERPETUAL_ACTIONS)[number];
 export type TradfiPerpetualPriceSeries = (typeof TRADFI_PERPETUAL_PRICE_SERIES)[number];
 export type TradfiPerpetualInterval = (typeof TRADFI_PERPETUAL_INTERVALS)[number];
 export type TradfiPerpetualDataType = (typeof TRADFI_PERPETUAL_DATA_TYPES)[number];
-export type TradfiPerpetualUnderlyingType = "EQUITY" | "KR_EQUITY";
-export type TradfiPerpetualInstrumentClass = "equity_linked_perpetual" | "kr_equity_perpetual";
+export type TradfiPerpetualUnderlyingType = (typeof TRADFI_PERPETUAL_UNDERLYING_TYPES)[number];
+export type TradfiPerpetualUnderlyingMarket = "US_EQUITY" | "KR_EQUITY" | "HK_EQUITY" | "CN_EQUITY";
+export type TradfiPerpetualInstrumentClass =
+  | "equity_linked_perpetual"
+  | "kr_equity_perpetual"
+  | "hk_equity_perpetual"
+  | "cn_equity_perpetual";
 
 export type TradfiPerpetualIssueCode = "PARTIAL_DATA" | "COVERAGE_LIMITED" | "SOURCE_NOTICE";
 
@@ -87,7 +99,7 @@ export interface TradfiPerpetualRecord extends Record<string, unknown> {
   venue: "binance";
   venueSymbol: string;
   underlyingSymbol: string;
-  underlyingMarket: "US_EQUITY" | "KR_EQUITY";
+  underlyingMarket: TradfiPerpetualUnderlyingMarket;
   underlyingType: TradfiPerpetualUnderlyingType;
   underlyingSubTypes: string[];
   quoteAsset: string;
@@ -120,6 +132,11 @@ export interface TradfiTechnicalIndicatorsRecord extends TradfiPerpetualRecord {
   calculatedIndicators: string[];
   unavailableIndicators: TradfiIndicatorAvailability[];
   warnings: string[];
+  standardIndicatorPolicy: {
+    authority: "tool_only";
+    recomputeAllowed: false;
+    unavailableAction: "omit_and_report";
+  };
 }
 
 export interface TradfiPerpetualSection {

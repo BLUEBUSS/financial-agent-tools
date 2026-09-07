@@ -12,6 +12,8 @@ const DATA_SOURCE_LABELS: Record<string, string> = {
   us_equity_market_data: "US equity market data",
   us_equity_filings: "SEC filings",
   us_equity_fundamentals: "SEC fundamentals",
+  kline_analysis: "Standardized K-line market series",
+  market_pulse: "X market intelligence",
 };
 
 export function resolve(toolName: string): string {

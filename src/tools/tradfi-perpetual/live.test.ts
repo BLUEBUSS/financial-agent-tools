@@ -65,7 +65,7 @@ liveIt(
     expect(indicatorRecord?.calculatedIndicators).toContain("macdHistogram");
     expect(indicatorRecord?.calculatedIndicators).toContain("rsi14");
     expect(inlineSummary.length).toBeLessThan(2_000);
-    expect(inlineSummary).toContain("do not use exec/Python");
+    expect(inlineSummary).toContain("Do not fetch raw bars or use exec/Python");
 
     console.info(
       JSON.stringify(
@@ -89,6 +89,85 @@ liveIt(
         2,
       ),
     );
+  },
+  60_000,
+);
+
+liveIt(
+  "reads ZHIPU and CXMT daily bars with their HK/CN identities and indicators",
+  async () => {
+    const provider = createDefaultTradfiPerpetualProvider();
+    const expectedMarkets = {
+      ZHIPU: {
+        underlyingMarket: "HK_EQUITY",
+        instrumentClass: "hk_equity_perpetual",
+      },
+      CXMT: {
+        underlyingMarket: "CN_EQUITY",
+        instrumentClass: "cn_equity_perpetual",
+      },
+    } as const;
+    const acceptance: Array<Record<string, unknown>> = [];
+
+    for (const [symbol, expectedIdentity] of Object.entries(expectedMarkets)) {
+      const query = normalizeTradfiPerpetualInput({
+        user_query: `分析 Binance ${symbol} 股票永续最近30根日K线`,
+        action: "technical_analysis_input",
+        symbol,
+        interval: "1d",
+        limit: 30,
+      });
+      const result = enrichTradfiPerpetualResultWithAnalytics(query, await provider.getData(query));
+      const records = result.sections.flatMap((section) => section.records);
+      const snapshot = records.find((record) => record.dataType === "snapshot");
+      const bars = records.filter((record) => record.dataType === "trade_ohlcv");
+      const indicatorSection = result.sections.find(
+        (section) => section.dataType === "technical_indicators",
+      );
+      const indicators = records.find((record) => record.dataType === "technical_indicators");
+
+      expect(snapshot).toMatchObject({
+        venueSymbol: `${symbol}USDT`,
+        underlyingType: expectedIdentity.underlyingMarket,
+        underlyingMarket: expectedIdentity.underlyingMarket,
+        instrumentClass: expectedIdentity.instrumentClass,
+        quoteAsset: "USDT",
+        isCashEquity: false,
+      });
+      expect(bars.length).toBeGreaterThan(0);
+      expect(indicatorSection).toBeDefined();
+      if (symbol === "CXMT" && !indicators) {
+        expect(indicatorSection).toMatchObject({
+          status: "partial",
+          records: [],
+          issues: [
+            {
+              code: "PARTIAL_DATA",
+              message: "No closed trade_ohlcv bars were available for deterministic indicators.",
+            },
+          ],
+        });
+      } else {
+        expect(indicators).toMatchObject({
+          venueSymbol: `${symbol}USDT`,
+          underlyingMarket: expectedIdentity.underlyingMarket,
+          receivedBarCount: bars.length,
+        });
+      }
+
+      acceptance.push({
+        symbol,
+        status: result.status,
+        barCount: bars.length,
+        market: snapshot?.underlyingMarket,
+        instrumentClass: snapshot?.instrumentClass,
+        calculatedIndicators: indicators?.calculatedIndicators,
+        dataSufficiency: indicators?.dataSufficiency,
+        indicatorIssue: indicatorSection?.issues?.[0]?.message,
+      });
+    }
+
+    console.info(JSON.stringify({ hkCnAcceptance: acceptance }, null, 2));
   },
   60_000,
 );

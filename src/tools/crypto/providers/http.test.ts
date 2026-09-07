@@ -79,6 +79,69 @@ describe("requestJson", () => {
     });
   });
 
+  it.each([
+    [
+      "a refused loopback proxy",
+      Object.assign(new Error("connect ECONNREFUSED 127.0.0.1:7897"), {
+        code: "ECONNREFUSED",
+        address: "127.0.0.1",
+      }),
+      "proxy",
+      "proxy listener refused",
+    ],
+    [
+      "a DNS lookup failure",
+      Object.assign(new Error("getaddrinfo ENOTFOUND fapi.binance.com"), {
+        code: "ENOTFOUND",
+      }),
+      "dns",
+      "DNS resolution failed",
+    ],
+    [
+      "a connect timeout",
+      Object.assign(new Error("Connect Timeout Error"), {
+        code: "UND_ERR_CONNECT_TIMEOUT",
+      }),
+      "connect",
+      "connection timed out before the upstream replied",
+    ],
+  ] as const)(
+    "classifies %s without claiming an upstream outage",
+    async (_label, cause, stage, text) => {
+      const fetcher = vi.fn(async () => {
+        throw new TypeError("fetch failed", { cause });
+      });
+
+      await expect(
+        requestJson(fetcher, new URL("https://fapi.binance.com/fapi/v1/time"), undefined, {
+          maxAttempts: 1,
+        }),
+      ).rejects.toMatchObject({
+        code: "NETWORK_UNAVAILABLE",
+        message: expect.stringContaining(text),
+        details: {
+          networkStage: stage,
+          causeCode: cause.code,
+          upstreamResponded: false,
+        },
+      });
+    },
+  );
+
+  it("marks a Binance HTTP 503 as a confirmed upstream response", async () => {
+    const fetcher = vi.fn(async () => new Response("{}", { status: 503 }));
+
+    await expect(
+      requestJson(fetcher, new URL("https://fapi.binance.com/fapi/v1/time"), undefined, {
+        maxAttempts: 1,
+      }),
+    ).rejects.toMatchObject({
+      code: "UPSTREAM_UNAVAILABLE",
+      message: "fapi.binance.com returned HTTP 503.",
+      details: { upstreamResponded: true, httpStatus: 503 },
+    });
+  });
+
   it("does not retry authentication failures", async () => {
     const fetcher = vi.fn(async () => new Response("{}", { status: 401 }));
     const sleep = vi.fn(async () => undefined);

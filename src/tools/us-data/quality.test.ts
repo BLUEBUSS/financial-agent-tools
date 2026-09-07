@@ -38,6 +38,12 @@ describe("US data quality and citations", () => {
     const quality = assessUsDataQuality(fallbackResult());
 
     expect(quality.grade).toBe("degraded");
+    expect(quality).toMatchObject({
+      schemaVersion: "fin-core.data-quality.v1",
+      status: "complete",
+      attributedRecordCount: 1,
+      issueCodes: ["PROVIDER_FALLBACK"],
+    });
     expect(quality.fallbackUsed).toBe(true);
     expect(quality.recordCount).toBe(1);
     expect(quality.citations).toEqual([
